@@ -95,3 +95,12 @@ class BuildTests(unittest.TestCase):
         text = "2 &lt; 3 &amp; 4 {{ Content }}"
         self.assertEqual((self.public / "index.html").read_text(),
                          f"<title>{text}</title><div><h1>{text}</h1></div>")
+
+    def test_pages_without_h1(self):
+        cases = {"index": "Home", "post/index": "Post", "user-guide": "User Guide"}
+        for path in cases:
+            (self.content / f"{path}.md").write_text("## Section")
+        self.build()
+        for path, title in cases.items():
+            html = (self.public / f"{path}.html").read_text()
+            self.assertIn(f"<title>{title}</title>", html)

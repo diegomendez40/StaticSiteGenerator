@@ -59,7 +59,13 @@ def extract_title(markdown):
 def generate_page(from_path, template_path, dest_path):
     markdown = Path(from_path).read_text(encoding="utf-8")
     template = Path(template_path).read_text(encoding="utf-8")
+    source = Path(from_path)
     title = extract_title(markdown)
+    if not title:
+        name = source.stem
+        if name == "index":
+            name = "Home" if source.parent.name == "content" else source.parent.name
+        title = name.replace("-", " ").replace("_", " ").title()
     values = {
         "{{ Title }}": escape(title, quote=False),
         "{{ Content }}": markdown_to_html_node(markdown).to_html(),
