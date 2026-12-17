@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 from textnode import (
     text_to_textnodes,
@@ -80,20 +81,13 @@ def generate_page(from_path, template_path, dest_path):
 
 
 def generate_pages_recursive(source_dir, template_path, target_dir):
-    if os.path.exists(source_dir) and os.path.exists(target_dir):
-        for entry in os.listdir(source_dir):
-            new_source = os.path.join(source_dir, entry)
-            if os.path.isfile(new_source) and entry.endswith(".md"):
-                html_filename = entry.replace(".md", ".html")
-                new_target = os.path.join(target_dir, html_filename)
-                generate_page(new_source, template_path, new_target)
-            else:
-                new_target = os.path.join(target_dir, entry)
-                os.mkdir(new_target)
-                generate_pages_recursive(new_source, template_path, new_target)       
-                print(f"Copying file: {new_source}")
-    else:
-        raise Exception('Directory does not exist')
+    for source in sorted(Path(source_dir).iterdir()):
+        target = Path(target_dir) / source.name
+        if source.is_dir():
+            target.mkdir(exist_ok=True)
+            generate_pages_recursive(source, template_path, target)
+        elif source.suffix == ".md":
+            generate_page(source, template_path, target.with_suffix(".html"))
 
 
 def get_head_level(block):

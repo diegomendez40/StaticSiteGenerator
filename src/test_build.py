@@ -58,3 +58,9 @@ class BuildTests(unittest.TestCase):
                     self.build()
                 self.assertEqual(home.read_bytes(), before)
                 moved.rename(source)
+
+    def test_mixed_files(self):
+        (self.content / "notes.txt").write_text("Notes")
+        self.build()
+        self.assertTrue((self.public / "index.html").is_file())
+        self.assertFalse((self.public / "notes.txt").is_dir())
