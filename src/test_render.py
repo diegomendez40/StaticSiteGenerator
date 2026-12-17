@@ -43,3 +43,8 @@ class MarkdownRenderingTests(unittest.TestCase):
             expected = alt.replace("&", "&amp;")
             self.assertEqual(render(f"![{alt}](image.png)"),
                              f'<div><p><img src="image.png" alt="{expected}"></p></div>')
+
+    def test_attributes_affect_equality(self):
+        self.assertNotEqual(LeafNode("a", "go", {"href": "one"}),
+                            LeafNode("a", "go", {"href": "two"}))
+        self.assertNotEqual(LeafNode("b", "go"), None)

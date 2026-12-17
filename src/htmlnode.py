@@ -19,10 +19,14 @@ class HTMLNode:
         )
 
     def __eq__(self, node):
-        cond1 = self.tag == node.tag
-        cond2 = self.value == node.value
-        cond3 = self.children == node.children
-        return (cond1 and cond2 and cond3)
+        if not isinstance(node, HTMLNode):
+            return NotImplemented
+        return (
+            self.tag == node.tag
+            and self.value == node.value
+            and self.children == node.children
+            and self.props == node.props
+        )
 
     def __repr__(self):
         str = f"Tag:{self.tag}, Value:{self.value}\n"
