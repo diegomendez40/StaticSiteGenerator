@@ -143,18 +143,31 @@ def is_ordered_list(block):
 
 
 def markdown_to_blocks(markdown):
-    blocks = markdown.split("\n\n")
-    stripped_blocks = []
-    for block in blocks:
-        stripped = block.strip()
-        if stripped != "":
-            stripped_blocks.append(stripped)
-    return stripped_blocks
+    blocks = []
+    lines = []
+    in_code = False
 
+    def flush():
+        if lines:
+            blocks.append("\n".join(lines).strip())
+            lines.clear()
 
-"""This one should make use of a lot of the previous functionality to convert a full markdown document into an HTMLNode.
-That top-level HTMLNode should just be a <div>, where each child is a block of the document. Each block should have its own "inline" children.
-"""
+    for line in markdown.splitlines():
+        if in_code:
+            lines.append(line)
+            if line.strip() == "```":
+                flush()
+                in_code = False
+        elif line.lstrip().startswith("```"):
+            flush()
+            lines.append(line)
+            in_code = True
+        elif line.strip():
+            lines.append(line)
+        else:
+            flush()
+    flush()
+    return blocks
 
 
 def markdown_to_html_node(markdown):

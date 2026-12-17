@@ -12,3 +12,9 @@ class MarkdownRenderingTests(unittest.TestCase):
         code = "if a:\n    x = a * b"
         self.assertEqual(render(f"```python\n{code}\n```"),
                          f"<div><pre><code>{code}</code></pre></div>")
+
+    def test_blank_lines_inside_code(self):
+        self.assertEqual(
+            render("Before\n```\na\n\nb\n```\nAfter"),
+            "<div><p>Before</p><pre><code>a\n\nb</code></pre><p>After</p></div>",
+        )
