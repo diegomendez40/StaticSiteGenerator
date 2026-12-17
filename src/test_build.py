@@ -32,3 +32,10 @@ class BuildTests(unittest.TestCase):
         self.build()
         self.assertIn("<h1>Home</h1>", (self.public / "index.html").read_text())
         self.assertIn("<h1>Post</h1>", (self.public / "post/index.html").read_text())
+
+    def test_import_has_no_side_effects(self):
+        subprocess.run(
+            [sys.executable, "-c", "import sys; sys.path.insert(0, 'src'); import main"],
+            cwd=self.root, check=True, timeout=5,
+        )
+        self.assertFalse(self.public.exists())
