@@ -1,0 +1,25 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s src
+      - name: Compare two consecutive builds
+        run: |
+          python src/main.py
+          cp -R public "$RUNNER_TEMP/first"
+          python src/main.py
+          diff -r "$RUNNER_TEMP/first" public
