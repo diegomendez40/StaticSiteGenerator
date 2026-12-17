@@ -18,3 +18,7 @@ class MarkdownRenderingTests(unittest.TestCase):
             render("Before\n```\na\n\nb\n```\nAfter"),
             "<div><p>Before</p><pre><code>a\n\nb</code></pre><p>After</p></div>",
         )
+
+    def test_code_before_inline_formatting(self):
+        self.assertEqual(render("`a * b [x](url)` and *c*"),
+                         "<div><p><code>a * b [x](url)</code> and <i>c</i></p></div>")
