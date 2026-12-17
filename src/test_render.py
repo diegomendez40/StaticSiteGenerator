@@ -1,5 +1,6 @@
 import unittest
 
+from htmlnode import LeafNode, ParentNode
 from mdblock import markdown_to_html_node
 
 
@@ -30,3 +31,9 @@ class MarkdownRenderingTests(unittest.TestCase):
 
     def test_escape_literal_code(self):
         self.assertIn("<code>&lt;b&gt;&amp;</code>", render("`<b>&`"))
+
+    def test_container_and_link_attributes(self):
+        child = LeafNode("a", "here", {"href": 'a?x="b"&c=2'})
+        parent = ParentNode("div", [child], {"class": "one two"})
+        self.assertEqual(parent.to_html(),
+                         '<div class="one two"><a href="a?x=&quot;b&quot;&amp;c=2">here</a></div>')
