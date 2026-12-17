@@ -6,9 +6,7 @@ from textnode import (
     textnode_to_html_node
 )
 from enum import Enum
-from htmlnode import (
-    ParentNode,
-)
+from htmlnode import LeafNode, ParentNode
 import re
 
 
@@ -39,6 +37,8 @@ def block_to_block_type(markdown):
 def create_mdblock(block):
     block_type = block_to_block_type(block)
     match block_type:
+        case BlockType.CODE:
+            return MDCode(block)
         case BlockType.HEAD:
             return MDHead(block)
         case BlockType.OL | BlockType.UL:
@@ -192,8 +192,7 @@ def remove_md_heading_hashes(heading):
 
 
 def remove_md_code_prefix(code):
-    # Quitar los tres backticks al principio y al final del bloque de código
-    return re.sub(r'^\s*```(?:.*\n)?|(?:\n)?```\s*$', '', code, flags=re.DOTALL)
+    return "\n".join(code.splitlines()[1:-1])
 
 
 def remove_md_quote_prefix(quote):
@@ -265,6 +264,15 @@ class MDList(MDBlock):
             html_item = ParentNode(html_tags[1], item_nodes)
             children.append(html_item)
         return ParentNode(html_tags[0], children)
+
+
+class MDCode(MDBlock):
+    def __init__(self, block):
+        super().__init__(block)
+        self.nodes = [LeafNode("code", remove_md_code_prefix(block))]
+
+    def to_html_node(self):
+        return ParentNode("pre", self.nodes)
 
 
 class MDFlatBlock(MDBlock):
