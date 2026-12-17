@@ -21,9 +21,8 @@ def copy_dir(source_dir, target_dir):
 def main():
     source_dir = "static"
     target_dir = "public"
-    # TODO: Añadir: si existe
-    # We clean up the directory so test can make sense
-    shutil.rmtree(target_dir)
+    if os.path.exists(target_dir):
+        shutil.rmtree(target_dir)
     os.mkdir(target_dir)
     print(f"Created folder: {target_dir}")
     copy_dir(source_dir, target_dir)

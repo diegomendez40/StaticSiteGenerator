@@ -1,0 +1,34 @@
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class BuildTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.public = self.root / "public"
+        self.src = self.root / "src"
+        shutil.copytree(Path(__file__).parent, self.src)
+        (self.root / "static").mkdir()
+        self.content = self.root / "content"
+        (self.content / "post").mkdir(parents=True)
+        (self.content / "index.md").write_text("# Home")
+        (self.content / "post/index.md").write_text("# Post")
+        self.template = self.root / "template.html"
+        self.template.write_text("<title>{{ Title }}</title>{{ Content }}")
+
+    def build(self):
+        subprocess.run(
+            [sys.executable, self.src / "main.py"], cwd=self.root,
+            check=True, capture_output=True, timeout=5,
+        )
+
+    def test_clean_build(self):
+        self.build()
+        self.assertIn("<h1>Home</h1>", (self.public / "index.html").read_text())
+        self.assertIn("<h1>Post</h1>", (self.public / "post/index.html").read_text())
