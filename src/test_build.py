@@ -46,3 +46,15 @@ class BuildTests(unittest.TestCase):
         self.build(cwd=self.src)
         self.assertEqual((self.public / "index.html").read_bytes(), home)
         self.assertFalse((self.src / "public").exists())
+
+    def test_invalid_inputs_preserve_previous_site(self):
+        self.build()
+        home = self.public / "index.html"
+        before = home.read_bytes()
+        for source in (self.template, self.content, self.root / "static"):
+            with self.subTest(source=source):
+                moved = source.rename(self.root / "missing")
+                with self.assertRaises(subprocess.CalledProcessError):
+                    self.build()
+                self.assertEqual(home.read_bytes(), before)
+                moved.rename(source)
