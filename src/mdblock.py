@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import shutil
 from textnode import (
     text_to_textnodes,
     textnode_to_html_node
@@ -88,6 +89,8 @@ def generate_pages_recursive(source_dir, template_path, target_dir):
             generate_pages_recursive(source, template_path, target)
         elif source.suffix == ".md":
             generate_page(source, template_path, target.with_suffix(".html"))
+        else:
+            shutil.copyfile(source, target)
 
 
 def get_head_level(block):

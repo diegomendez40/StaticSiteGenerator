@@ -64,3 +64,12 @@ class BuildTests(unittest.TestCase):
         self.build()
         self.assertTrue((self.public / "index.html").is_file())
         self.assertFalse((self.public / "notes.txt").is_dir())
+
+    def test_nested_assets_keep_relative_paths_and_bytes(self):
+        data = bytes(range(256))
+        (self.content / "post/figure.png").write_bytes(data)
+        (self.root / "static/post").mkdir()
+        (self.root / "static/post/site.css").write_text("p {}")
+        self.build()
+        self.assertEqual((self.public / "post/figure.png").read_bytes(), data)
+        self.assertTrue((self.public / "post/site.css").is_file())
