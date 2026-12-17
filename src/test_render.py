@@ -37,3 +37,9 @@ class MarkdownRenderingTests(unittest.TestCase):
         parent = ParentNode("div", [child], {"class": "one two"})
         self.assertEqual(parent.to_html(),
                          '<div class="one two"><a href="a?x=&quot;b&quot;&amp;c=2">here</a></div>')
+
+    def test_image_alt_and_void_element(self):
+        for alt in ("", "a & b"):
+            expected = alt.replace("&", "&amp;")
+            self.assertEqual(render(f"![{alt}](image.png)"),
+                             f'<div><p><img src="image.png" alt="{expected}"></p></div>')

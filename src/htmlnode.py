@@ -43,6 +43,8 @@ class LeafNode(HTMLNode):                   # An HTMLNode with no children
         if self.value == None:
             raise ValueError("All LeafNodes require a value")
         text = escape(self.value, quote=False)
+        if self.tag == "img":
+            return f"<img{self.props_to_html()}>"
         if not self.tag:
             return text
         return f"<{self.tag}{self.props_to_html()}>{text}</{self.tag}>"
