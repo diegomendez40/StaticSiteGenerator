@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import sys
@@ -73,3 +74,17 @@ class BuildTests(unittest.TestCase):
         self.build()
         self.assertEqual((self.public / "post/figure.png").read_bytes(), data)
         self.assertTrue((self.public / "post/site.css").is_file())
+
+    @unittest.skipUnless(os.name == "posix", "requires a POSIX shell")
+    def test_preview_stops_after_build_error(self):
+        script = self.root / "main.sh"
+        shutil.copyfile(Path(__file__).resolve().parents[1] / "main.sh", script)
+        fake = self.root / "python"
+        fake.write_text('#!/bin/sh\necho "$@" >> calls\nexit 2\n')
+        fake.chmod(0o755)
+        result = subprocess.run(
+            ["sh", script], cwd=self.src, env={**os.environ, "PYTHON": str(fake)},
+            timeout=5,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual((self.root / "calls").read_text().splitlines(), ["src/main.py"])
