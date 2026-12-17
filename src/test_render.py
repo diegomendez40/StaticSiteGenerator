@@ -27,3 +27,6 @@ class MarkdownRenderingTests(unittest.TestCase):
         for text in ("*open", "**open", "`open", "close*"):
             self.assertEqual(render(text), f"<div><p>{text}</p></div>")
         self.assertIn("<b>bold</b> *open", render("**bold** *open"))
+
+    def test_escape_literal_code(self):
+        self.assertIn("<code>&lt;b&gt;&amp;</code>", render("`<b>&`"))

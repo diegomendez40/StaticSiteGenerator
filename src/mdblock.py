@@ -1,5 +1,5 @@
+from html import escape
 from pathlib import Path
-import os
 import shutil
 from textnode import (
     text_to_textnodes,
@@ -57,28 +57,18 @@ def extract_title(markdown):
 
 
 def generate_page(from_path, template_path, dest_path):
-        # 1. "Path does not exist" exceptions
-    if not (os.path.exists(from_path)):
-        raise Exception("Origin path does not exist")
-    if not os.path.exists(template_path):
-        raise Exception("Template path does not exist")
-        # 2. HTML generation
-    print(f"Generating page from {from_path} to {dest_path} using {template_path}")
-    with open(from_path, 'r') as origin_file:
-        markdown = origin_file.read()
-    with open(template_path, 'r') as template_file:
-        html_template = template_file.read()
+    markdown = Path(from_path).read_text(encoding="utf-8")
+    template = Path(template_path).read_text(encoding="utf-8")
     title = extract_title(markdown)
-    generated_html = html_template.replace("{{ Title }}", title)
-    content = markdown_to_html_node(markdown).to_html()
-    generated_html = generated_html.replace("{{ Content }}", content)
-        # 3. Generated page gets written
-    target_dir = os.path.dirname(dest_path)
-    if not os.path.exists(target_dir):
-        print(f"Creating directory: {target_dir}")
-        os.makedirs(target_dir)
-    with open(dest_path, 'w') as generated_file:
-        generated_file.write(generated_html)
+    values = {
+        "{{ Title }}": escape(title, quote=False),
+        "{{ Content }}": markdown_to_html_node(markdown).to_html(),
+    }
+    # Substitute once so placeholder-like user text is never interpreted again.
+    html = re.sub(r"{{ (?:Title|Content) }}", lambda m: values[m[0]], template)
+    dest = Path(dest_path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(html, encoding="utf-8")
 
 
 def generate_pages_recursive(source_dir, template_path, target_dir):

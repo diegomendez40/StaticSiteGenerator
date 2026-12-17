@@ -1,3 +1,6 @@
+from html import escape
+
+
 class HTMLNode:
 
     def __init__(self, tag_str=None, value_str=None, children=None, props=None):
@@ -42,9 +45,10 @@ class LeafNode(HTMLNode):                   # An HTMLNode with no children
     def to_html(self):
         if self.value == None:
             raise ValueError("All LeafNodes require a value")
+        text = escape(self.value, quote=False)
         if not self.tag:
-            return self.value
-        return f"<{self.tag}{self.props_to_html()}>{self.value}</{self.tag}>"
+            return text
+        return f"<{self.tag}{self.props_to_html()}>{text}</{self.tag}>"
     
 class ParentNode(HTMLNode):                  # An HTMLNode with children
 

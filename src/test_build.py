@@ -88,3 +88,10 @@ class BuildTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 2)
         self.assertEqual((self.root / "calls").read_text().splitlines(), ["src/main.py"])
+
+    def test_escape_heading_and_title_once(self):
+        (self.content / "index.md").write_text("# 2 < 3 & 4 {{ Content }}")
+        self.build()
+        text = "2 &lt; 3 &amp; 4 {{ Content }}"
+        self.assertEqual((self.public / "index.html").read_text(),
+                         f"<title>{text}</title><div><h1>{text}</h1></div>")
