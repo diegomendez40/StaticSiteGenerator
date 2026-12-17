@@ -22,9 +22,9 @@ class BuildTests(unittest.TestCase):
         self.template = self.root / "template.html"
         self.template.write_text("<title>{{ Title }}</title>{{ Content }}")
 
-    def build(self):
+    def build(self, cwd=None):
         subprocess.run(
-            [sys.executable, self.src / "main.py"], cwd=self.root,
+            [sys.executable, self.src / "main.py"], cwd=cwd or self.root,
             check=True, capture_output=True, timeout=5,
         )
 
@@ -39,3 +39,10 @@ class BuildTests(unittest.TestCase):
             cwd=self.root, check=True, timeout=5,
         )
         self.assertFalse(self.public.exists())
+
+    def test_external_working_directory(self):
+        self.build()
+        home = (self.public / "index.html").read_bytes()
+        self.build(cwd=self.src)
+        self.assertEqual((self.public / "index.html").read_bytes(), home)
+        self.assertFalse((self.src / "public").exists())

@@ -13,4 +13,4 @@ def build(root):
 
 
 if __name__ == "__main__":
-    build(Path.cwd())
+    build(Path(__file__).resolve().parents[1])
