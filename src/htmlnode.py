@@ -1,3 +1,6 @@
+from html import escape
+
+
 class HTMLNode:
 
     def __init__(self, tag_str=None, value_str=None, children=None, props=None):
@@ -10,19 +13,20 @@ class HTMLNode:
         raise NotImplementedError
     
     def props_to_html(self):
-        if self.props == None:
-            return ""
-        props_str = ""
-        for kw, value in self.props.items():
-            props_str += " "
-            props_str += f'''{kw}="{value}"'''
-        return props_str
+        return "".join(
+            f' {name}="{escape(str(value), quote=True)}"'
+            for name, value in self.props.items()
+        )
 
     def __eq__(self, node):
-        cond1 = self.tag == node.tag
-        cond2 = self.value == node.value
-        cond3 = self.children == node.children
-        return (cond1 and cond2 and cond3)
+        if not isinstance(node, HTMLNode):
+            return NotImplemented
+        return (
+            self.tag == node.tag
+            and self.value == node.value
+            and self.children == node.children
+            and self.props == node.props
+        )
 
     def __repr__(self):
         str = f"Tag:{self.tag}, Value:{self.value}\n"
@@ -42,9 +46,12 @@ class LeafNode(HTMLNode):                   # An HTMLNode with no children
     def to_html(self):
         if self.value == None:
             raise ValueError("All LeafNodes require a value")
+        text = escape(self.value, quote=False)
+        if self.tag == "img":
+            return f"<img{self.props_to_html()}>"
         if not self.tag:
-            return self.value
-        return f"<{self.tag}{self.props_to_html()}>{self.value}</{self.tag}>"
+            return text
+        return f"<{self.tag}{self.props_to_html()}>{text}</{self.tag}>"
     
 class ParentNode(HTMLNode):                  # An HTMLNode with children
 
@@ -56,7 +63,7 @@ class ParentNode(HTMLNode):                  # An HTMLNode with children
             raise ValueError("All ParentNodes require a tag")
         if self.children == None or self.children == {}:
             raise ValueError("All ParentNodes require children")
-        html = f"<{self.tag}>"
+        html = f"<{self.tag}{self.props_to_html()}>"
         for node in self.children:
             html += node.to_html()
         html += f"</{self.tag}>"

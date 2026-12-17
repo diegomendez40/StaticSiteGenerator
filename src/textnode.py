@@ -24,60 +24,50 @@ def extract_markdown_links(text):
     return matches
 
 
+def _split_references(nodes, pattern, kind):
+    result = []
+    for node in nodes:
+        if node.text_type != TextType.TEXT:
+            result.append(node)
+            continue
+        start = 0
+        for match in re.finditer(pattern, node.text):
+            if match.start() > start:
+                result.append(TextNode(node.text[start:match.start()], TextType.TEXT))
+            result.append(TextNode(match[1], kind, match[2]))
+            start = match.end()
+        if start < len(node.text):
+            result.append(TextNode(node.text[start:], TextType.TEXT))
+    return result
+
+
 def split_nodes_images(old_nodes):
-    new_nodes = []
-    for old_node in old_nodes:
-        if old_node.text != None and old_node.text != "":
-            image_tups = extract_markdown_images(old_node.text)
-            if image_tups != []:
-                text_to_split = old_node.text
-                for image_tup in image_tups:
-                    segments = text_to_split.split(f"![{image_tup[0]}]({image_tup[1]})", 1)
-                    new_nodes.append(TextNode(segments[0], old_node.text_type))
-                    new_nodes.append(TextNode(image_tup[0], TextType.IMAGE, image_tup[1]))
-                    if len(segments) > 1 and segments[1] != "":
-                        text_to_split = segments[1]
-                if len(segments) > 1 and segments[1] != "":
-                    new_nodes.append(TextNode(segments[1], old_node.text_type))
-            else:
-                new_nodes.append(TextNode(old_node.text, old_node.text_type, old_node.url))
-    return new_nodes
+    return _split_references(old_nodes, r"!\[(.*?)\]\((.*?)\)", TextType.IMAGE)
 
 
 def split_nodes_links(old_nodes):
-    new_nodes = []
-    for old_node in old_nodes:
-        if old_node.text != None and old_node.text != "":
-            link_tups = extract_markdown_links(old_node.text)
-            if link_tups != []:
-                text_to_split = old_node.text
-                for link_tup in link_tups:
-                    segments = text_to_split.split(f"[{link_tup[0]}]({link_tup[1]})", 1)
-                    new_nodes.append(TextNode(segments[0], old_node.text_type))
-                    new_nodes.append(TextNode(link_tup[0], TextType.LINK, link_tup[1]))
-                    if len(segments) > 1 and segments[1] != "":
-                        text_to_split = segments[1]
-                if len(segments) > 1 and segments[1] != "":
-                    new_nodes.append(TextNode(segments[1], old_node.text_type))
-            else:
-                new_nodes.append(TextNode(old_node.text, old_node.text_type, old_node.url))
-    return new_nodes
+    return _split_references(old_nodes, r"(?<!!)\[(.*?)\]\((.*?)\)", TextType.LINK)
 
 
 def split_nodes_delimiter(old_nodes, delimiter, text_type):
-    # import pdb; pdb.set_trace()
-    new_nodes = []
-    for old_node in old_nodes:
-        if old_node.text_type != TextType.TEXT:
-            new_nodes.append(old_node)
-        else:
-            segments = old_node.text.split(delimiter)
-            for i, segment in enumerate(segments):
-                if i % 2 == 0:
-                    new_nodes.append(TextNode(segment, old_node.text_type))
-                else:
-                    new_nodes.append(TextNode(segment, text_type))
-    return new_nodes
+    marker = re.escape(delimiter)
+    if delimiter == "*":
+        marker = r"(?<!\*)\*(?!\*)"
+    pattern = re.compile(marker + r"(.+?)" + marker, re.DOTALL)
+    result = []
+    for node in old_nodes:
+        if node.text_type != TextType.TEXT:
+            result.append(node)
+            continue
+        start = 0
+        for match in pattern.finditer(node.text):
+            if match.start() > start:
+                result.append(TextNode(node.text[start:match.start()], TextType.TEXT))
+            result.append(TextNode(match[1], text_type))
+            start = match.end()
+        if start < len(node.text):
+            result.append(TextNode(node.text[start:], TextType.TEXT))
+    return result
 
 
 def textnode_to_html_node(text_node):
@@ -101,13 +91,11 @@ def textnode_to_html_node(text_node):
 
 def text_to_textnodes(text):
     nodes = [TextNode(text, TextType.TEXT)]
-    nodes = split_nodes_delimiter(nodes, '**', TextType.BOLD)
-    nodes = split_nodes_delimiter(nodes, '*', TextType.ITALIC)
     nodes = split_nodes_delimiter(nodes, '`', TextType.CODE)
-    # import pdb; pdb.set_trace()
     nodes = split_nodes_images(nodes)
     nodes = split_nodes_links(nodes)
-    return nodes
+    nodes = split_nodes_delimiter(nodes, '**', TextType.BOLD)
+    return split_nodes_delimiter(nodes, '*', TextType.ITALIC)
 
 
 class TextNode:

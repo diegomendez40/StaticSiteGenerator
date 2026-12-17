@@ -1,12 +1,12 @@
-import os
+from html import escape
+from pathlib import Path
+import shutil
 from textnode import (
     text_to_textnodes,
     textnode_to_html_node
 )
 from enum import Enum
-from htmlnode import (
-    ParentNode,
-)
+from htmlnode import LeafNode, ParentNode
 import re
 
 
@@ -37,6 +37,8 @@ def block_to_block_type(markdown):
 def create_mdblock(block):
     block_type = block_to_block_type(block)
     match block_type:
+        case BlockType.CODE:
+            return MDCode(block)
         case BlockType.HEAD:
             return MDHead(block)
         case BlockType.OL | BlockType.UL:
@@ -55,45 +57,36 @@ def extract_title(markdown):
 
 
 def generate_page(from_path, template_path, dest_path):
-        # 1. "Path does not exist" exceptions
-    if not (os.path.exists(from_path)):
-        raise Exception("Origin path does not exist")
-    if not os.path.exists(template_path):
-        raise Exception("Template path does not exist")
-        # 2. HTML generation
-    print(f"Generating page from {from_path} to {dest_path} using {template_path}")
-    with open(from_path, 'r') as origin_file:
-        markdown = origin_file.read()
-    with open(template_path, 'r') as template_file:
-        html_template = template_file.read()
+    markdown = Path(from_path).read_text(encoding="utf-8")
+    template = Path(template_path).read_text(encoding="utf-8")
+    source = Path(from_path)
     title = extract_title(markdown)
-    generated_html = html_template.replace("{{ Title }}", title)
-    content = markdown_to_html_node(markdown).to_html()
-    generated_html = generated_html.replace("{{ Content }}", content)
-        # 3. Generated page gets written
-    target_dir = os.path.dirname(dest_path)
-    if not os.path.exists(target_dir):
-        print(f"Creating directory: {target_dir}")
-        os.makedirs(target_dir)
-    with open(dest_path, 'w') as generated_file:
-        generated_file.write(generated_html)
+    if not title:
+        name = source.stem
+        if name == "index":
+            name = "Home" if source.parent.name == "content" else source.parent.name
+        title = name.replace("-", " ").replace("_", " ").title()
+    values = {
+        "{{ Title }}": escape(title, quote=False),
+        "{{ Content }}": markdown_to_html_node(markdown).to_html(),
+    }
+    # Substitute once so placeholder-like user text is never interpreted again.
+    html = re.sub(r"{{ (?:Title|Content) }}", lambda m: values[m[0]], template)
+    dest = Path(dest_path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(html, encoding="utf-8")
 
 
 def generate_pages_recursive(source_dir, template_path, target_dir):
-    if os.path.exists(source_dir) and os.path.exists(target_dir):
-        for entry in os.listdir(source_dir):
-            new_source = os.path.join(source_dir, entry)
-            if os.path.isfile(new_source) and entry.endswith(".md"):
-                html_filename = entry.replace(".md", ".html")
-                new_target = os.path.join(target_dir, html_filename)
-                generate_page(new_source, template_path, new_target)
-            else:
-                new_target = os.path.join(target_dir, entry)
-                os.mkdir(new_target)
-                generate_pages_recursive(new_source, template_path, new_target)       
-                print(f"Copying file: {new_source}")
-    else:
-        raise Exception('Directory does not exist')
+    for source in sorted(Path(source_dir).iterdir()):
+        target = Path(target_dir) / source.name
+        if source.is_dir():
+            target.mkdir(exist_ok=True)
+            generate_pages_recursive(source, template_path, target)
+        elif source.suffix == ".md":
+            generate_page(source, template_path, target.with_suffix(".html"))
+        else:
+            shutil.copyfile(source, target)
 
 
 def get_head_level(block):
@@ -146,18 +139,31 @@ def is_ordered_list(block):
 
 
 def markdown_to_blocks(markdown):
-    blocks = markdown.split("\n\n")
-    stripped_blocks = []
-    for block in blocks:
-        stripped = block.strip()
-        if stripped != "":
-            stripped_blocks.append(stripped)
-    return stripped_blocks
+    blocks = []
+    lines = []
+    in_code = False
 
+    def flush():
+        if lines:
+            blocks.append("\n".join(lines).strip())
+            lines.clear()
 
-"""This one should make use of a lot of the previous functionality to convert a full markdown document into an HTMLNode.
-That top-level HTMLNode should just be a <div>, where each child is a block of the document. Each block should have its own "inline" children.
-"""
+    for line in markdown.splitlines():
+        if in_code:
+            lines.append(line)
+            if line.strip() == "```":
+                flush()
+                in_code = False
+        elif line.lstrip().startswith("```"):
+            flush()
+            lines.append(line)
+            in_code = True
+        elif line.strip():
+            lines.append(line)
+        else:
+            flush()
+    flush()
+    return blocks
 
 
 def markdown_to_html_node(markdown):
@@ -195,8 +201,7 @@ def remove_md_heading_hashes(heading):
 
 
 def remove_md_code_prefix(code):
-    # Quitar los tres backticks al principio y al final del bloque de código
-    return re.sub(r'^\s*```(?:.*\n)?|(?:\n)?```\s*$', '', code, flags=re.DOTALL)
+    return "\n".join(code.splitlines()[1:-1])
 
 
 def remove_md_quote_prefix(quote):
@@ -268,6 +273,15 @@ class MDList(MDBlock):
             html_item = ParentNode(html_tags[1], item_nodes)
             children.append(html_item)
         return ParentNode(html_tags[0], children)
+
+
+class MDCode(MDBlock):
+    def __init__(self, block):
+        super().__init__(block)
+        self.nodes = [LeafNode("code", remove_md_code_prefix(block))]
+
+    def to_html_node(self):
+        return ParentNode("pre", self.nodes)
 
 
 class MDFlatBlock(MDBlock):
